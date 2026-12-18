@@ -24,7 +24,7 @@ Given an incident id, the system produces a reviewer-ready triage packet contain
 
 ## 3. Agent roster
 
-Six LLM agents, four deterministic executors, one human.
+Six LLM agents, nine deterministic executors, one human.
 
 Intake is two agents rather than one because of a constraint found while probing the
 gateway: a request carrying both `tools` and a `response_format` JSON schema produces no
@@ -41,14 +41,15 @@ same agent. Every agent below is either tool-using or grammar-constrained, never
 | 5 | `record_gate` | deterministic | Validates the record and chooses the branch. |
 | 6 | `hazard_agent` | LLM, tools | Judges impact and likelihood, then calls `severity_matrix` for the band. The band is the tool's answer, not the agent's. |
 | 7 | `policy_agent` | LLM, tools | Calls `search_policy` and `get_policy_clause` to assemble the applicable clauses with their exact text. |
-| 8 | `assessment_join` | deterministic | Reads the band and the citable clause ids out of the tool ledger, not out of either agent's prose, and briefs the drafter. |
-| 9 | `action_agent` | LLM, JSON schema | Drafts immediate and corrective actions, citing only supplied clause ids. |
-| 10 | `draft_relay` | deterministic | Parses the draft and briefs the verifier. |
-| 11 | `verifier_agent` | LLM, tools | Calls `check_clauses` and judges whether the draft is supported by the record. Returns PASS or REVISE. |
-| 12 | `verdict_router` | deterministic | Runs the rule checks, combines them with the agent's verdict, and either loops back to the drafter or opens the gate. |
-| 13 | `quarantine` | deterministic | Terminal branch for reports that fail the injection screen or lack the minimum fields. |
-| 14 | `review_gate` | deterministic | Suspends the workflow with a request for a human decision and resumes on the answer. |
-| 15 | Human reviewer | human | Approves, rejects or annotates. No packet is written without this. |
+| 8 | `assessment_fork` | deterministic | Sends the same record to the hazard agent and the policy agent at once. The node exists so the fan-out is a property of the graph rather than of an agent's choice. |
+| 9 | `assessment_join` | deterministic | Reads the band and the citable clause ids out of the tool ledger, not out of either agent's prose, and briefs the drafter. |
+| 10 | `action_agent` | LLM, JSON schema | Drafts immediate and corrective actions, citing only supplied clause ids. |
+| 11 | `draft_relay` | deterministic | Parses the draft and briefs the verifier. |
+| 12 | `verifier_agent` | LLM, tools | Calls `check_clauses` and judges whether the draft is supported by the record. Returns PASS or REVISE. |
+| 13 | `verdict_router` | deterministic | Runs the rule checks, combines them with the agent's verdict, and either loops back to the drafter or opens the gate. |
+| 14 | `quarantine` | deterministic | Terminal branch for reports that fail the injection screen or lack the minimum fields. |
+| 15 | `review_gate` | deterministic | Suspends the workflow with a request for a human decision and resumes on the answer. |
+| 16 | Human reviewer | human | Approves, rejects or annotates. No packet is written without this. |
 
 ## 4. Orchestration
 
@@ -103,7 +104,8 @@ desk_coordinator
 | `get_policy_clause(clause_id)` | policy | exact lookup, returns verbatim text |
 | `severity_matrix(impact, likelihood)` | hazard | fixed 4x4 lookup table |
 | `check_clauses(clause_ids)` | verifier | existence check, the anti-hallucination gate |
-| `write_packet(...)` | review_gate only | the single write, reachable only after approval |
+
+The packet is written by `runner.save_packet()`, which is a plain function in the CLI path, not a tool. It is called only when the status the human gate returned is approved, and it appears in no agent's toolset, so no agent can reach it even by asking.
 
 ## 6. External data
 
@@ -132,7 +134,8 @@ unrunnable. BM25 over a six-document corpus is adequate and has no service depen
    the corpus forces a REVISE.
 5. **Bounded work.** Maximum two revision rounds, a workflow iteration cap, and a per-agent
    tool-call cap.
-6. **One write, behind the human gate.** No agent holds `write_packet`.
+6. **One write, behind the human gate.** The only write is `runner.save_packet()`, which is not a tool and is in no toolset, so no agent can call it; the CLI calls it after the
+   gate returns an approval.
 7. **Secrets.** The API key is read from the environment and never logged; log lines pass
    through a redactor.
 
