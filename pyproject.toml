@@ -1,0 +1,47 @@
+[project]
+name = "incident-desk"
+version = "1.0.0"
+description = "Multi-agent safety incident triage desk. Final project, AI Engineering (IC00BD87-3002), University of Oulu."
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "agent-framework-core>=1.29,<2",
+    "agent-framework-openai>=1.19,<2",
+    "pydantic>=2.9",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["incident_desk"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "D"]
+ignore = [
+    "D203",   # conflicts with D211, which we keep
+    "D213",   # conflicts with D212, which we keep
+    "D401",   # imperative-mood docstrings; several of ours read better as statements
+    "ANN401", # Any is deliberate where the framework hands us untyped payloads
+    # Each workflow node is documented at class level, where the explanation of what the node
+    # does and why it sits where it does belongs. A docstring on every `handler` and every
+    # `__init__` that only stores a RunState would add lines without adding information.
+    "D102",
+    "D107",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "ANN"]
+"eval.py" = ["D"]
+"main.py" = ["D"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

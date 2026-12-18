@@ -1,0 +1,22 @@
+# Secrets. Never commit the API key.
+.env
+*.key
+
+# Run output: packets and evaluation reports.
+runs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

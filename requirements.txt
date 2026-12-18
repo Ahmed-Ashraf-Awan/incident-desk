@@ -1,0 +1,13 @@
+# pip fallback for graders who do not have uv.
+#   py -3.12 -m venv .venv
+#   .venv\Scripts\activate
+#   pip install -r requirements.txt
+#
+# Pinned to the versions this project was built and evaluated with. The core and openai
+# packages of the Microsoft Agent Framework are versioned separately and the openai
+# provider lags core, so they are pinned together on purpose.
+agent-framework-core==1.29.0
+agent-framework-openai==1.19.1
+openai==3.74.0
+pydantic==2.14.4
+python-dotenv==1.2.4
